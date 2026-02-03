@@ -1,0 +1,18 @@
+# SLURM cluster execution configuration
+defaults:
+  - override /hydra/launcher: submitit_slurm
+
+name: slurm
+
+hydra:
+  launcher:
+    partition: gpu
+    gpus_per_node: 1
+    tasks_per_node: 1
+    cpus_per_task: 10
+    mem_gb: 64
+    timeout_min: 1440  # 24 hours
+
+    # Optional: specify account, constraint, etc.
+    # account: your_account
+    # constraint: volta32gb

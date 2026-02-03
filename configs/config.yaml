@@ -1,0 +1,36 @@
+defaults:
+  - _self_
+  - launcher: local
+
+# Dataset configuration
+dataset: emg2qwerty
+data_path: ${oc.env:EMG_DATA_PATH,./data}
+
+# Benchmark protocol
+benchmark: user_generalization
+
+# Model configuration
+model: tds_conv
+
+# Training configuration
+training:
+  seed: 42
+  max_epochs: 100
+  batch_size: 32
+  learning_rate: 1e-3
+  num_workers: 4
+
+# Logging
+logging:
+  wandb:
+    project: emg-bench
+    entity: null
+    mode: online  # online, offline, disabled
+
+# Hydra configuration
+hydra:
+  run:
+    dir: outputs/${dataset}/${benchmark}/${now:%Y-%m-%d_%H-%M-%S}
+  sweep:
+    dir: multirun/${dataset}/${benchmark}/${now:%Y-%m-%d_%H-%M-%S}
+    subdir: ${hydra.job.num}

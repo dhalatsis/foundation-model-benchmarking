@@ -1,0 +1,4 @@
+# Local execution configuration
+name: local
+
+# No special launcher settings for local execution
