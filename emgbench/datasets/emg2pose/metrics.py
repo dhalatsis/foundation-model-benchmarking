@@ -80,16 +80,24 @@ def compute_pose_metrics(
 ) -> Dict[str, float]:
     """Compute all emg2pose evaluation metrics.
 
+    Includes metrics compatible with the emg2pose paper (NeurIPS 2024):
+    - Angular error in degrees (MAE) - primary paper metric
+    - RMSE in degrees
+    - Pearson correlation
+
     Args:
-        predictions: Predicted joint angles (N, T, 20) or (N, 20)
-        targets: Ground truth joint angles, same shape
+        predictions: Predicted joint angles (N, T, 20) or (N, 20) in radians
+        targets: Ground truth joint angles, same shape, in radians
 
     Returns:
         Dictionary with keys:
             - rmse: Overall RMSE (radians)
             - rmse_degrees: Overall RMSE (degrees)
-            - mae: Mean Absolute Error
+            - mae: Mean Absolute Error (radians)
+            - angular_error_degrees: MAE in degrees (paper metric)
             - correlation: Mean Pearson correlation across joints
+            - per_joint_correlation: List of per-joint correlations
+            - per_joint_mae_degrees: List of per-joint MAE in degrees
     """
     # Flatten time dimension if present
     if predictions.dim() == 3:
@@ -99,13 +107,24 @@ def compute_pose_metrics(
     rmse = joint_angle_rmse(predictions, targets).item()
     mae = joint_angle_mae(predictions, targets).item()
 
+    # Per-joint RMSE and MAE
+    per_joint_rmse = joint_angle_rmse(predictions, targets, reduction="none")
+    per_joint_mae = joint_angle_mae(predictions, targets, reduction="none")
+
     # Per-joint correlation, then average
     correlations = pearson_correlation(predictions, targets, dim=0)
     mean_correlation = correlations.mean().item()
 
+    # Convert to degrees for paper comparison
+    RAD_TO_DEG = 180.0 / 3.14159265359
+
     return {
         "rmse": rmse,
-        "rmse_degrees": rmse * (180.0 / 3.14159),
+        "rmse_degrees": rmse * RAD_TO_DEG,
         "mae": mae,
+        "angular_error_degrees": mae * RAD_TO_DEG,  # Paper metric
         "correlation": mean_correlation,
+        "per_joint_correlation": correlations.tolist(),
+        "per_joint_rmse_degrees": (per_joint_rmse * RAD_TO_DEG).tolist(),
+        "per_joint_mae_degrees": (per_joint_mae * RAD_TO_DEG).tolist(),
     }
